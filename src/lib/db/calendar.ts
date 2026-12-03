@@ -1035,12 +1035,12 @@ export async function processDueCalendarReminders(): Promise<{
     const [{ data: evData }, { data: userData }] = await Promise.all([
       admin
         .from("calendar_events")
-        .select("title, start_date, start_time, all_day, location")
+        .select("title, start_date, start_time, all_day, location, visibility, is_active, created_by")
         .eq("id", rem.event_id)
         .single(),
       admin
         .from("profiles")
-        .select("email, full_name")
+        .select("email, full_name, role, status, must_change_password")
         .eq("id", rem.user_id)
         .single(),
     ]);
@@ -1051,9 +1051,33 @@ export async function processDueCalendarReminders(): Promise<{
       start_time: string | null;
       all_day: boolean;
       location: string | null;
+      visibility: "public" | "office" | "personal";
+      is_active: boolean;
+      created_by: string | null;
     } | null;
 
-    if (!ev) continue;
+    const profile = userData as {
+      email: string;
+      full_name: string;
+      role: string;
+      status: string;
+      must_change_password?: boolean | null;
+    } | null;
+
+    // Defense-in-depth: verify recipient is an active Admin/Staff eligible to view this event
+    if (!ev || !ev.is_active || !profile) continue;
+    const isEligibleRole =
+      (profile.role === "admin" || profile.role === "staff") &&
+      profile.status === "active" &&
+      !profile.must_change_password;
+    if (!isEligibleRole) continue;
+
+    const canViewEvent =
+      profile.role === "admin" ||
+      ev.visibility === "public" ||
+      ev.visibility === "office" ||
+      (ev.visibility === "personal" && ev.created_by === rem.user_id);
+    if (!canViewEvent) continue;
 
     const whenText = ev.all_day
       ? `${ev.start_date} (All day)`
@@ -1077,8 +1101,7 @@ export async function processDueCalendarReminders(): Promise<{
       }
     }
 
-    const profile = userData as { email: string; full_name: string } | null;
-    if (rem.delivery_email && profile?.email && process.env.RESEND_API_KEY?.trim()) {
+    if (rem.delivery_email && profile.email && process.env.RESEND_API_KEY?.trim()) {
       const emailRes = await sendTransactionalEmail({
         to: profile.email,
         subject: `[Reminder] ${ev.title} — RegistrarDocs AI`,

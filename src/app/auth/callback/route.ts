@@ -108,8 +108,31 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  // Password recovery flow -> dedicated Reset Password page with session cookies attached
+  // Password recovery flow -> verify account eligibility before attaching recovery session
   if (isRecoveryIntent) {
+    const {
+      data: { user: recoveryUser },
+    } = await supabase.auth.getUser();
+    if (!recoveryUser) {
+      return NextResponse.redirect(
+        new URL("/auth/reset-password?error=invalid_link", origin)
+      );
+    }
+    const recoveryProfile = await findProfileById(recoveryUser.id);
+    const isStaffOnboarding =
+      recoveryProfile?.role === "staff" &&
+      recoveryProfile?.status === "invitation_pending";
+    const recoveryDenial = !recoveryProfile
+      ? { code: "account_not_found" }
+      : isStaffOnboarding
+        ? null
+        : getAccountStatusDenial(recoveryProfile.role, recoveryProfile.status);
+    if (recoveryDenial) {
+      await supabase.auth.signOut().catch(() => {});
+      return redirectWithCookies(
+        `/login?error=${encodeURIComponent(recoveryDenial.code)}`
+      );
+    }
     return redirectWithCookies("/auth/reset-password");
   }
 

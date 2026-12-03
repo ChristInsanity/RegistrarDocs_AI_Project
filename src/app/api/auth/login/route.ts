@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import {
   checkLoginRateLimit,
   clearFailedLoginAttempts,
+  extractTrustedClientIp,
   recordFailedLoginAttempt,
 } from "@/lib/auth/rate-limit";
 import { getAccountStatusDenial } from "@/lib/auth/rbac";
@@ -18,14 +19,6 @@ import {
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getDashboardPathForRole, type AuthErrorCode } from "@/types/auth";
-
-function getClientIp(request: Request): string {
-  const forwarded = request.headers.get("x-forwarded-for");
-  if (forwarded) {
-    return forwarded.split(",")[0]?.trim() || "unknown";
-  }
-  return request.headers.get("x-real-ip")?.trim() || "local";
-}
 
 export async function POST(request: Request) {
   if (!isSupabaseConfigured()) {
@@ -77,7 +70,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const clientIp = getClientIp(request);
+  const clientIp = extractTrustedClientIp(request);
   const rateLimit = checkLoginRateLimit(clientIp, identifier);
   if (!rateLimit.allowed) {
     return NextResponse.json(

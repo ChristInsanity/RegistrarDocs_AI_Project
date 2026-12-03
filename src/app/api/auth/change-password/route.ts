@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
-import { requireApiAuth } from "@/lib/auth/rbac";
+import { getAccountStatusDenial, requireApiAuth } from "@/lib/auth/rbac";
 import { validateNewPasswordStrength } from "@/lib/auth/temp-password";
+import { findProfileById } from "@/lib/db/profiles";
 import {
   createSupabaseAdminClient,
   createSupabaseServerClient,
@@ -71,6 +72,30 @@ export async function POST(request: Request) {
       );
     }
 
+    // Verify account eligibility before permitting password reset
+    const recoveryProfile = await findProfileById(user.id);
+    if (!recoveryProfile) {
+      await supabase.auth.signOut().catch(() => {});
+      return NextResponse.json(
+        { error: "Account record not found.", code: "FORBIDDEN" satisfies AuthErrorCode },
+        { status: 403 }
+      );
+    }
+
+    const isStaffOnboarding =
+      recoveryProfile.role === "staff" &&
+      recoveryProfile.status === "invitation_pending";
+    const statusDenial = isStaffOnboarding
+      ? null
+      : getAccountStatusDenial(recoveryProfile.role, recoveryProfile.status);
+    if (statusDenial) {
+      await supabase.auth.signOut().catch(() => {});
+      return NextResponse.json(
+        { error: statusDenial.message, code: statusDenial.code },
+        { status: 403 }
+      );
+    }
+
     const { error: updateErr } = await admin.auth.admin.updateUserById(
       user.id,
       { password: newPassword }
@@ -85,10 +110,14 @@ export async function POST(request: Request) {
       );
     }
 
-    // Clear must_change_password if set
+    // Clear must_change_password (and activate invitation_pending staff completing onboarding)
     await admin
       .from("profiles")
-      .update({ must_change_password: false })
+      .update(
+        isStaffOnboarding
+          ? { must_change_password: false, status: "active" }
+          : { must_change_password: false }
+      )
       .eq("id", user.id);
 
     // Sign out recovery session so user signs in cleanly with their new password
@@ -105,6 +134,17 @@ export async function POST(request: Request) {
     allowPendingPasswordChange: true,
   });
   if (!auth.ok) return auth.response;
+
+  if (!auth.user.mustChangePassword) {
+    return NextResponse.json(
+      {
+        error:
+          "First-login password change is only permitted when a password change is required for your account.",
+        code: "FORBIDDEN" satisfies AuthErrorCode,
+      },
+      { status: 403 }
+    );
+  }
 
   const { error: updateErr } = await admin.auth.admin.updateUserById(
     auth.user.id,
