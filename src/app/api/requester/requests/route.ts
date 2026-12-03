@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireApiAuth } from "@/lib/auth/rbac";
-import { createNotification } from "@/lib/db/notifications";
+import { createNotification, notifyActiveRoles } from "@/lib/db/notifications";
 import { listActiveCatalogForRequester } from "@/lib/db/admin-catalog";
 import {
   hasCompleteAcademicProfile,
@@ -136,16 +136,26 @@ export async function POST(request: Request) {
       requesterProgram: auth.user.program,
     });
 
-    // Only create an in-app notification on a newly persisted request (never on duplicates or failures)
+    // Only create in-app notifications on a newly persisted request (never on duplicates or failures)
     if (!wasDuplicate) {
-      await createNotification({
-        recipientId: auth.user.id,
-        requestId: persisted.id,
-        requestReference: persisted.referenceNumber,
-        category: "status_update",
-        title: "Document Request Submitted",
-        message: `Your request for ${persisted.documentType} (${persisted.referenceNumber}) has been submitted and is now pending Registrar Staff review.`,
-      });
+      await Promise.all([
+        createNotification({
+          recipientId: auth.user.id,
+          requestId: persisted.id,
+          requestReference: persisted.referenceNumber,
+          category: "status_update",
+          title: "Document Request Submitted",
+          message: `Your request for ${persisted.documentType} (${persisted.referenceNumber}) has been submitted and is now pending Registrar Staff review.`,
+        }),
+        notifyActiveRoles({
+          roles: ["staff", "admin"],
+          requestId: persisted.id,
+          requestReference: persisted.referenceNumber,
+          category: "status_update",
+          title: `New Document Request (${persisted.referenceNumber})`,
+          message: `${auth.user.fullName} submitted a new request for ${persisted.documentType} (${persisted.referenceNumber}).`,
+        }),
+      ]);
     }
 
     return NextResponse.json(

@@ -3,6 +3,7 @@ import { requireApiAuth } from "@/lib/auth/rbac";
 import {
   createNotification,
   listNotificationsForRequest,
+  notifyActiveRoles,
 } from "@/lib/db/notifications";
 import {
   getRequesterDocumentRequestById,
@@ -188,14 +189,24 @@ export async function PATCH(
       );
     }
 
-    await createNotification({
-      recipientId: auth.user.id,
-      requestId: result.request.id,
-      requestReference: result.request.referenceNumber,
-      category: "status_update",
-      title: "Corrected Request Resubmitted",
-      message: `Your corrected details for ${result.request.documentType} (${result.request.referenceNumber}) have been resubmitted for Registrar Staff review.`,
-    });
+    await Promise.all([
+      createNotification({
+        recipientId: auth.user.id,
+        requestId: result.request.id,
+        requestReference: result.request.referenceNumber,
+        category: "status_update",
+        title: "Corrected Request Resubmitted",
+        message: `Your corrected details for ${result.request.documentType} (${result.request.referenceNumber}) have been resubmitted for Registrar Staff review.`,
+      }),
+      notifyActiveRoles({
+        roles: ["staff"],
+        requestId: result.request.id,
+        requestReference: result.request.referenceNumber,
+        category: "status_update",
+        title: `Corrected Request Resubmitted (${result.request.referenceNumber})`,
+        message: `${auth.user.fullName} resubmitted corrected details for ${result.request.documentType} (${result.request.referenceNumber}) for Registrar Staff review.`,
+      }),
+    ]);
 
     const notifications = await listNotificationsForRequest(
       auth.user.id,

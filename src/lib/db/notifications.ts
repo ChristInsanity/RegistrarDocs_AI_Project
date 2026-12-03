@@ -136,6 +136,87 @@ export async function createNotification(
   return toNotification(data as NotificationRow);
 }
 
+export interface NotifyActiveRolesInput {
+  roles: ReadonlyArray<"staff" | "admin">;
+  requestId: string | null;
+  requestReference: string | null;
+  category: RequesterNotificationItem["category"];
+  title: string;
+  message: string;
+}
+
+/**
+ * Batch-inserts an in-app notification for every active user matching the
+ * specified roles (`staff` and/or `admin`). Errors are logged server-side and
+ * swallowed so notification delivery never fails an otherwise successful
+ * document request submission or resubmission.
+ */
+export async function notifyActiveRoles(
+  input: NotifyActiveRolesInput
+): Promise<number> {
+  const uniqueRoles = Array.from(new Set(input.roles));
+  if (uniqueRoles.length === 0) return 0;
+
+  try {
+    const admin = createSupabaseAdminClient();
+    const { data: recipients, error: queryError } = await admin
+      .from("profiles")
+      .select("id")
+      .in("role", uniqueRoles)
+      .eq("status", "active");
+
+    if (queryError) {
+      console.error(
+        "[notifications] Failed to load active role recipients:",
+        queryError.message
+      );
+      return 0;
+    }
+
+    const recipientIds = Array.from(
+      new Set(
+        ((recipients ?? []) as Array<{ id: string }>)
+          .map((row) => row.id)
+          .filter(Boolean)
+      )
+    );
+
+    if (recipientIds.length === 0) {
+      return 0;
+    }
+
+    const rows = recipientIds.map((recipientId) => ({
+      recipient_id: recipientId,
+      request_id: input.requestId,
+      request_reference: input.requestReference,
+      category: input.category,
+      title: input.title,
+      message: input.message,
+      is_read: false,
+    }));
+
+    const { error: insertError } = await admin
+      .from("notifications")
+      .insert(rows);
+
+    if (insertError) {
+      console.error(
+        "[notifications] Failed to batch-insert role notifications:",
+        insertError.message
+      );
+      return 0;
+    }
+
+    return rows.length;
+  } catch (err) {
+    console.error(
+      "[notifications] Unexpected error notifying active roles:",
+      err instanceof Error ? err.message : "unknown_error"
+    );
+    return 0;
+  }
+}
+
 export async function markNotificationRead(
   recipientId: string,
   notificationId: string

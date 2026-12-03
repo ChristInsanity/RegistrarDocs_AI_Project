@@ -21,6 +21,7 @@ import {
   UserCog,
   X,
 } from "lucide-react";
+import { NotificationQuickPanel } from "@/components/requester/NotificationQuickPanel";
 import { BrandMark } from "@/components/ui/BrandMark";
 import type { SafeUser } from "@/types/auth";
 
@@ -302,7 +303,14 @@ export function AdminShell({ user, children }: AdminShellProps) {
             </div>
           </div>
 
-          <div ref={accountMenuRef} className="relative flex shrink-0 items-center">
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+            <NotificationQuickPanel
+              apiEndpoint="/api/admin/notifications"
+              viewAllHref="/dashboard/admin/notifications"
+              requestsHref="/dashboard/admin/reports"
+            />
+
+            <div ref={accountMenuRef} className="relative flex shrink-0 items-center">
             <button
               type="button"
               onClick={() => setAccountMenuOpen((prev) => !prev)}
@@ -353,6 +361,7 @@ export function AdminShell({ user, children }: AdminShellProps) {
                 </div>
               </div>
             )}
+            </div>
           </div>
         </header>
 
