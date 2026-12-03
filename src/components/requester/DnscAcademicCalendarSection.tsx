@@ -270,12 +270,12 @@ export function DnscAcademicCalendarSection({
                   }
                   className={`relative flex h-11 flex-col items-center justify-center rounded-xl text-xs font-medium transition-colors sm:h-14 sm:text-sm ${
                     isToday
-                      ? "bg-[#174D32] font-bold text-white shadow-xs"
+                      ? "border border-[#174D32] bg-[#174D32] font-bold text-white shadow-xs"
                       : isSelected
-                        ? "bg-[#E6EFE8] font-bold text-[#174D32] ring-2 ring-[#174D32]"
+                        ? "border border-[#174D32] bg-[#E6EFE8] font-bold text-[#174D32] ring-2 ring-[#174D32]/70"
                         : hasEvents
-                          ? "border border-[#174D32]/20 bg-[#F5F5EF] font-semibold text-[#25352B] hover:bg-[#E6EFE8]"
-                          : "border border-slate-100 text-[#25352B] hover:bg-[#F5F5EF]"
+                          ? "border border-[#174D32]/40 bg-[#F5F5EF] font-semibold text-[#25352B] hover:border-[#174D32]/65 hover:bg-[#E6EFE8]"
+                          : "border border-slate-300/90 bg-white text-[#25352B] hover:border-[#174D32]/50 hover:bg-[#F5F5EF]"
                   }`}
                 >
                   <span>{day}</span>

@@ -595,14 +595,6 @@ export function OfficeCalendarWorkspace({
     return Array.from({ length: 7 }, (_, i) => addDays(start, i));
   }, [anchorDate]);
 
-  // Upcoming events for sidebar
-  const upcomingEvents = useMemo(() => {
-    return filteredEvents
-      .filter((e) => e.endDate >= todayKey)
-      .sort((a, b) => a.startDate.localeCompare(b.startDate))
-      .slice(0, 6);
-  }, [filteredEvents, todayKey]);
-
   // Agenda list (current month)
   const agendaEvents = useMemo(() => {
     const monthStart = toDateKey(new Date(viewYear, viewMonth, 1));
@@ -882,10 +874,10 @@ export function OfficeCalendarWorkspace({
                       }}
                       className={`group flex min-h-[68px] cursor-pointer flex-col rounded-xl border p-1.5 text-left transition-colors sm:min-h-[82px] ${
                         isToday
-                          ? "border-[#174D32] bg-[#E6EFE8]/65"
+                          ? "border-[#174D32] bg-[#E6EFE8]/65 ring-1 ring-[#174D32]/25"
                           : isSelected
                             ? "border-[#246B45] bg-[#F5F5EF] ring-1 ring-[#246B45]"
-                            : "border-slate-100 bg-white hover:border-[#174D32]/30 hover:bg-[#F5F5EF]/60"
+                            : "border-slate-300/90 bg-white hover:border-[#174D32]/60 hover:bg-[#F5F5EF]/60"
                       }`}
                     >
                       <div className="flex items-center justify-between">
@@ -944,8 +936,8 @@ export function OfficeCalendarWorkspace({
                     key={key}
                     className={`rounded-xl border p-2.5 ${
                       isToday
-                        ? "border-[#174D32] bg-[#E6EFE8]/50"
-                        : "border-slate-200 bg-white"
+                        ? "border-[#174D32] bg-[#E6EFE8]/50 ring-1 ring-[#174D32]/25"
+                        : "border-slate-300/90 bg-white"
                     }`}
                   >
                     <div className="flex items-center justify-between border-b border-slate-100 pb-1.5">
@@ -1279,7 +1271,7 @@ export function OfficeCalendarWorkspace({
               </p>
             ) : (
               <ul className="mt-2.5 space-y-2">
-                {reminders.slice(0, 5).map((rem) => (
+                {reminders.map((rem) => (
                   <li
                     key={rem.id}
                     className="flex items-start justify-between gap-2 rounded-lg border border-slate-200 bg-white p-2.5 text-xs"
@@ -1311,47 +1303,6 @@ export function OfficeCalendarWorkspace({
                     </button>
                   </li>
                 ))}
-              </ul>
-            )}
-          </div>
-
-          {/* Upcoming Events */}
-          <div className="rounded-xl border border-slate-200 bg-[#F5F5EF]/60 p-4">
-            <h3 className="text-xs font-bold tracking-wider text-[#25352B] uppercase">
-              Upcoming Schedule
-            </h3>
-            {upcomingEvents.length === 0 ? (
-              <p className="mt-2.5 text-xs text-slate-500">
-                No upcoming events match your filters.
-              </p>
-            ) : (
-              <ul className="mt-2.5 space-y-2">
-                {upcomingEvents.map((ev) => {
-                  const meta = CALENDAR_CATEGORY_META[ev.category];
-                  return (
-                    <li key={ev.id}>
-                      <button
-                        type="button"
-                        onClick={() => setSelectedEvent(ev)}
-                        className={`w-full rounded-lg border border-l-4 bg-white p-2.5 text-left transition-colors hover:bg-[#E6EFE8]/35 ${meta.borderClass}`}
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-[11px] font-semibold text-[#174D32]">
-                            {formatDateRange(ev.startDate, ev.endDate)}
-                          </span>
-                          <span
-                            className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${meta.badgeClass}`}
-                          >
-                            {meta.shortLabel}
-                          </span>
-                        </div>
-                        <p className="mt-1 truncate text-xs font-bold text-[#25352B]">
-                          {ev.title}
-                        </p>
-                      </button>
-                    </li>
-                  );
-                })}
               </ul>
             )}
           </div>

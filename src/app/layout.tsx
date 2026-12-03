@@ -18,6 +18,13 @@ export const metadata: Metadata = {
   title: "RegistrarDocs AI | Academic Document Request & Release Portal",
   description:
     "A web-based document request and release management portal designed to make requesting academic documents easier, clarify requirements, and track request progress. Pilot institution: Davao del Norte State College (DNSC).",
+  icons: {
+    icon: [
+      { url: "/images/registrardocs-logo.png", type: "image/png" },
+    ],
+    shortcut: "/images/registrardocs-logo.png",
+    apple: "/images/registrardocs-logo.png",
+  },
 };
 
 export default function RootLayout({

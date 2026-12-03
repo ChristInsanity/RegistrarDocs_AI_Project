@@ -1,5 +1,5 @@
+import Image from "next/image";
 import Link from "next/link";
-import { FileCheck2 } from "lucide-react";
 
 interface BrandMarkProps {
   variant?: "light" | "dark";
@@ -16,14 +16,20 @@ export function BrandMark({ variant = "light", href = "/#top" }: BrandMarkProps)
       aria-label="RegistrarDocs AI home"
     >
       <span
-        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border transition-colors ${
+        className={`relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full ring-1 transition-transform group-hover:scale-[1.03] ${
           isDark
-            ? "border-white/20 bg-white/10 text-white group-hover:bg-white/15"
-            : "border-[#174D32]/15 bg-[#174D32] text-white group-hover:bg-[#246B45]"
+            ? "ring-white/25"
+            : "ring-[#174D32]/20"
         }`}
-        aria-hidden="true"
       >
-        <FileCheck2 className="h-5 w-5" />
+        <Image
+          src="/images/registrardocs-logo.png"
+          alt="RegistrarDocs AI logo"
+          width={40}
+          height={40}
+          priority
+          className="h-full w-full object-cover"
+        />
       </span>
       <span className="flex flex-col leading-none">
         <span
